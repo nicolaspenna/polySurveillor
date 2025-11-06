@@ -4,12 +4,23 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>polySurveillor - Price Changes</title>
+  <script src="https://code.highcharts.com/stock/highstock.js"></script>
+  <script src="https://code.highcharts.com/stock/modules/exporting.js"></script>
+  <script src="https://code.highcharts.com/stock/modules/export-data.js"></script>
+  <script src="https://code.highcharts.com/modules/accessibility.js"></script>
+  <script src="https://code.highcharts.com/themes/adaptive.js"></script>
   <style>
-    html, body { margin: 0; padding: 0; height: 100%; font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; background:#0b0f14; color:#e8f0fe; }
-    #wrap { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; height: 100%; }
-    #canvasWrap { position: relative; background:#0e1520; }
-    #chart { width: 100%; height: 100%; display: block; }
-    #legend { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.5); padding: 6px 8px; border-radius: 6px; font-size: 12px; }
+    body {
+      background: var(--highcharts-background-color);
+      color: var(--highcharts-neutral-color-100);
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    }
+    html { height: 100%; }
+    #wrap { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; height: calc(100% - 50px); }
+    #container { height: 100%; min-width: 310px; }
     #log { background:#0e1520; overflow:auto; padding: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 12px; line-height: 1.3; }
     .row { white-space: nowrap; }
     .buy { color:#3ddc97; }
@@ -32,10 +43,7 @@
     <span id="marketInfo" style="opacity:.8;font-size:12px"></span>
   </div>
   <div id="wrap">
-    <div id="canvasWrap">
-      <canvas id="chart"></canvas>
-  <div id="legend">x = best_bid / best_ask (0..1) • y = time (last 60s) • BUY only: bid=green dot, ask=red ring</div>
-    </div>
+    <div id="container"></div>
     <div id="log"></div>
   </div>
 
@@ -43,188 +51,242 @@
   const wsProto = (location.protocol === 'https:') ? 'wss' : 'ws';
   const ws = new WebSocket(`${wsProto}://${location.host}`);
 
-    const logEl = document.getElementById('log');
-    const canvas = document.getElementById('chart');
-  const ctx = canvas.getContext('2d');
+  const logEl = document.getElementById('log');
   const marketSelect = document.getElementById('marketSelect');
   const seriesSelect = document.getElementById('seriesSelect');
   const marketInfo = document.getElementById('marketInfo');
 
-    const state = {
-      // asset_id -> array of {tMs, best_bid, best_ask}
-      seriesByAsset: new Map(),
-      lastRows: [],
-      windowSec: 60,
-      markets: new Set(),
-      selectedMarket: '',
-      selectedSeriesType: 'best_bid', // or 'best_ask'
-      assetMarket: new Map(), // asset_id -> market id
-    };
+  const state = {
+    // asset_id -> array of {tMs, best_bid, best_ask}
+    seriesByAsset: new Map(),
+    lastRows: [],
+    windowSec: 60,
+    markets: new Set(),
+    selectedMarket: '',
+    selectedSeriesType: 'best_bid', // or 'best_ask'
+    assetMarket: new Map(), // asset_id -> market id
+    chart: null,
+  };
 
-    // Preselect market from URL query (?market=...)
+  // Preselect market from URL query (?market=...)
+  try {
+    const params = new URLSearchParams(location.search);
+    const m = params.get('market');
+    if (m) {
+      state.selectedMarket = m;
+      const opt = document.createElement('option');
+      opt.value = m; opt.textContent = m; marketSelect.appendChild(opt);
+      marketSelect.value = m;
+      marketInfo.textContent = `Selected market: ${m}`;
+    }
+  } catch {}
+
+  // Initialize Highcharts chart
+  function initChart() {
+    state.chart = Highcharts.stockChart('container', {
+      chart: {
+        backgroundColor: '#0e1520',
+      },
+      accessibility: {
+        enabled: false
+      },
+      time: {
+        useUTC: false
+      },
+      rangeSelector: {
+        buttons: [{
+          count: 1,
+          type: 'minute',
+          text: '1M'
+        }, {
+          count: 5,
+          type: 'minute',
+          text: '5M'
+        }, {
+          type: 'all',
+          text: 'All'
+        }],
+        inputEnabled: false,
+        selected: 0
+      },
+      title: {
+        text: 'Live Market Data - Best Bid/Ask',
+        style: { color: '#e8f0fe' }
+      },
+      exporting: {
+        enabled: true
+      },
+      xAxis: {
+        type: 'datetime',
+        title: {
+          text: 'Time',
+          style: { color: '#94a3b8' }
+        },
+        labels: {
+          style: { color: '#94a3b8' }
+        }
+      },
+      yAxis: {
+        title: {
+          text: 'Price (0..1)',
+          style: { color: '#94a3b8' }
+        },
+        labels: {
+          style: { color: '#94a3b8' }
+        },
+        min: 0,
+        max: 1
+      },
+      legend: {
+        enabled: true,
+        itemStyle: { color: '#e8f0fe' }
+      },
+      series: []
+    });
+  }
+
+  marketSelect.addEventListener('change', () => {
+    state.selectedMarket = marketSelect.value;
+    marketInfo.textContent = state.selectedMarket ? `Selected market: ${state.selectedMarket}` : '';
+    // Clear current series and log to focus on selected market stream
+    state.seriesByAsset.clear();
+    for (const row of state.lastRows) row.remove();
+    state.lastRows = [];
+    updateChart();
+  });
+
+  seriesSelect.addEventListener('change', () => {
+    state.selectedSeriesType = seriesSelect.value;
+    updateChart();
+  });
+
+  function addLogRow(text, cls) {
+    const div = document.createElement('div');
+    div.className = 'row ' + (cls || '');
+    div.textContent = text;
+    logEl.appendChild(div);
+    state.lastRows.push(div);
+    if (state.lastRows.length > 500) {
+      const rm = state.lastRows.shift();
+      rm.remove();
+    }
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function colorForMarket(marketId) {
+    if (!marketId) return '#cbd5e1';
+    let h = 0; for (let i = 0; i < marketId.length; i++) h = (h * 31 + marketId.charCodeAt(i)) >>> 0;
+    const hue = h % 360;
+    return `hsl(${hue} 70% 60%)`;
+  }
+
+  function updateChart() {
+    if (!state.chart) return;
+    
+    const now = Date.now();
+    const cutoff = now - state.windowSec * 1000;
+    
+    // Group data by asset_id
+    const seriesData = new Map();
+    
+    for (const [assetId, series] of state.seriesByAsset.entries()) {
+      const mkt = state.assetMarket.get(assetId);
+      const color = colorForMarket(mkt);
+      const data = [];
+      
+      for (const pt of series) {
+        if (pt.tMs < cutoff) continue;
+        const val = state.selectedSeriesType === 'best_bid' ? pt.best_bid : pt.best_ask;
+        if (!Number.isFinite(val)) continue;
+        data.push([pt.tMs, val]);
+      }
+      
+      if (data.length > 0) {
+        seriesData.set(assetId, { data, color, market: mkt });
+      }
+    }
+    
+    // Update chart series
+    // Remove series that no longer exist
+    for (let i = state.chart.series.length - 1; i >= 0; i--) {
+      const series = state.chart.series[i];
+      if (!seriesData.has(series.name)) {
+        series.remove(false);
+      }
+    }
+    
+    // Add or update series
+    for (const [assetId, seriesInfo] of seriesData.entries()) {
+      const existingSeries = state.chart.series.find(s => s.name === assetId);
+      const seriesName = `${seriesInfo.market || 'Unknown'} - ${assetId.slice(0, 8)}`;
+      
+      if (existingSeries) {
+        existingSeries.setData(seriesInfo.data, false);
+      } else {
+        state.chart.addSeries({
+          name: assetId,
+          data: seriesInfo.data,
+          color: seriesInfo.color,
+          marker: {
+            enabled: true,
+            radius: 3
+          },
+          lineWidth: 1,
+          tooltip: {
+            valueDecimals: 6
+          }
+        }, false);
+      }
+    }
+    
+    state.chart.redraw();
+  }
+
+  ws.addEventListener('open', () => {
+    addLogRow('Connected to stream');
+    initChart();
+  });
+  
+  ws.addEventListener('message', (evt) => {
     try {
-      const params = new URLSearchParams(location.search);
-      const m = params.get('market');
-      if (m) {
-        state.selectedMarket = m;
-        const opt = document.createElement('option');
-        opt.value = m; opt.textContent = m; marketSelect.appendChild(opt);
-        marketSelect.value = m;
-        marketInfo.textContent = `Selected market: ${m}`;
+      const msg = JSON.parse(evt.data);
+      if (msg.type === 'price_changes' && Array.isArray(msg.updates)) {
+        const now = Date.now();
+        const cutoff = now - state.windowSec * 1000;
+        for (const u of msg.updates) {
+          if (!u.asset_id) continue;
+          if (u.market) {
+            if (!state.markets.has(u.market)) {
+              state.markets.add(u.market);
+              // add option only if not present
+              if (!Array.from(marketSelect.options).some(o => o.value === u.market)) {
+                const opt = document.createElement('option');
+                opt.value = u.market; opt.textContent = u.market;
+                marketSelect.appendChild(opt);
+              }
+            }
+            if (state.selectedMarket && u.market !== state.selectedMarket) {
+              continue; // filter by selected market
+            }
+            // bind asset -> market for coloring
+            state.assetMarket.set(u.asset_id, u.market);
+          } else if (state.selectedMarket) {
+            continue; // can't match selected market if field missing
+          }
+
+          const tMs = Date.parse(u.t || '') || now;
+          const arr = state.seriesByAsset.get(u.asset_id) || [];
+          arr.push({ tMs, best_bid: (u.best_bid ?? null), best_ask: (u.best_ask ?? null) });
+          while (arr.length && arr[0].tMs < cutoff) arr.shift();
+          state.seriesByAsset.set(u.asset_id, arr);
+          const showVal = state.selectedSeriesType === 'best_bid' ? (u.best_bid ?? '') : (u.best_ask ?? '');
+          const label = state.selectedSeriesType === 'best_bid' ? 'bid' : 'ask';
+          addLogRow(`${new Date(tMs).toLocaleTimeString()} | ${u.market || ''} | ${u.asset_id.slice(0,8)}… ${label}=${showVal}`, '');
+        }
+        updateChart();
       }
     } catch {}
-
-    marketSelect.addEventListener('change', () => {
-      state.selectedMarket = marketSelect.value;
-      marketInfo.textContent = state.selectedMarket ? `Selected market: ${state.selectedMarket}` : '';
-      // Clear current series and log to focus on selected market stream
-      state.seriesByAsset.clear();
-      for (const row of state.lastRows) row.remove();
-      state.lastRows = [];
-      requestRedraw();
-    });
-
-    seriesSelect.addEventListener('change', () => {
-      state.selectedSeriesType = seriesSelect.value;
-      requestRedraw();
-    });
-
-    function resizeCanvas() {
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = Math.floor(rect.width * dpr);
-      canvas.height = Math.floor(rect.height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw();
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
-
-    function addLogRow(text, cls) {
-      const div = document.createElement('div');
-      div.className = 'row ' + (cls || '');
-      div.textContent = text;
-      logEl.appendChild(div);
-      state.lastRows.push(div);
-      if (state.lastRows.length > 500) {
-        const rm = state.lastRows.shift();
-        rm.remove();
-      }
-      logEl.scrollTop = logEl.scrollHeight;
-    }
-
-    function drawAxes() {
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-      ctx.clearRect(0, 0, w, h);
-      ctx.strokeStyle = '#2a3a4a';
-      ctx.lineWidth = 1;
-      const pad = 40;
-      ctx.strokeRect(pad, pad, w - 2*pad, h - 2*pad);
-      ctx.fillStyle = '#94a3b8';
-  ctx.fillText(`price (0..1): ${state.selectedSeriesType}`, pad+4, h - pad + 14);
-
-      // time grid on Y (top = older, bottom = now)
-      const now = Date.now();
-      const windowMs = state.windowSec * 1000;
-      const plotH = h - 2*pad;
-      const plotW = w - 2*pad;
-      const ticks = 5;
-      for (let i = 0; i <= ticks; i++) {
-        const frac = i / ticks;
-        const y = pad + frac * plotH;
-        const tMs = now - windowMs + frac * windowMs;
-        const label = new Date(tMs).toLocaleTimeString(undefined, { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        ctx.fillText(label, 6, y + 4);
-        ctx.beginPath();
-        ctx.moveTo(pad, y);
-        ctx.lineTo(pad + plotW, y);
-        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-        ctx.stroke();
-      }
-    }
-
-    function draw() {
-      drawAxes();
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-      const pad = 40;
-      const plotW = w - 2*pad;
-      const plotH = h - 2*pad;
-      const now = Date.now();
-      const windowMs = state.windowSec * 1000;
-
-      const colorForMarket = (marketId) => {
-        if (!marketId) return '#cbd5e1';
-        let h = 0; for (let i = 0; i < marketId.length; i++) h = (h * 31 + marketId.charCodeAt(i)) >>> 0;
-        const hue = h % 360;
-        return `hsl(${hue} 70% 60%)`;
-      };
-
-      for (const [assetId, series] of state.seriesByAsset.entries()) {
-        const mkt = state.assetMarket.get(assetId);
-        const col = colorForMarket(mkt);
-        ctx.fillStyle = col;
-        ctx.strokeStyle = col;
-        for (const pt of series) {
-          const age = now - pt.tMs;
-          if (age < 0 || age > windowMs) continue;
-          const y = pad + (age / windowMs) * plotH; // newer -> lower
-          const val = state.selectedSeriesType === 'best_bid' ? pt.best_bid : pt.best_ask;
-          if (!Number.isFinite(val)) continue;
-          const x = pad + Math.max(0, Math.min(1, val)) * plotW;
-          ctx.beginPath(); ctx.arc(x, y, 2.8, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-    }
-
-    let redrawPending = false;
-    function requestRedraw() {
-      if (redrawPending) return;
-      redrawPending = true;
-      requestAnimationFrame(() => { redrawPending = false; draw(); });
-    }
-
-    ws.addEventListener('open', () => addLogRow('Connected to stream'));
-    ws.addEventListener('message', (evt) => {
-      try {
-        const msg = JSON.parse(evt.data);
-        if (msg.type === 'price_changes' && Array.isArray(msg.updates)) {
-          const now = Date.now();
-          const cutoff = now - state.windowSec * 1000;
-          for (const u of msg.updates) {
-            if (!u.asset_id) continue;
-            if (u.market) {
-              if (!state.markets.has(u.market)) {
-                state.markets.add(u.market);
-                // add option only if not present
-                if (!Array.from(marketSelect.options).some(o => o.value === u.market)) {
-                  const opt = document.createElement('option');
-                  opt.value = u.market; opt.textContent = u.market;
-                  marketSelect.appendChild(opt);
-                }
-              }
-              if (state.selectedMarket && u.market !== state.selectedMarket) {
-                continue; // filter by selected market
-              }
-              // bind asset -> market for coloring
-              state.assetMarket.set(u.asset_id, u.market);
-            } else if (state.selectedMarket) {
-              continue; // can't match selected market if field missing
-            }
-
-            const tMs = Date.parse(u.t || '') || now;
-            const arr = state.seriesByAsset.get(u.asset_id) || [];
-            arr.push({ tMs, best_bid: (u.best_bid ?? null), best_ask: (u.best_ask ?? null) });
-            while (arr.length && arr[0].tMs < cutoff) arr.shift();
-            state.seriesByAsset.set(u.asset_id, arr);
-            const showVal = state.selectedSeriesType === 'best_bid' ? (u.best_bid ?? '') : (u.best_ask ?? '');
-            const label = state.selectedSeriesType === 'best_bid' ? 'bid' : 'ask';
-            addLogRow(`${new Date(tMs).toLocaleTimeString()} | ${u.market || ''} | ${u.asset_id.slice(0,8)}… ${label}=${showVal}`, '');
-          }
-          requestRedraw();
-        }
-      } catch {}
-    });
+  });
   </script>
 </body>
 </html>
