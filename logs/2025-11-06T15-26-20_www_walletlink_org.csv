@@ -1,0 +1,12 @@
+"timestamp","type","pageUrl","wsUrl","payload"
+"2025-11-06T15:26:25.458Z","sent","https://polymarket.com/event/btc-updown-15m-1762442100","wss://www.walletlink.org/rpc","{""type"":""HostSession"",""id"":1,""sessionId"":""4e3feee440b4fcdb6a419f14d398884d"",""sessionKey"":""a0ad0344e955dc63d4b4551f7d853af5f573edc2613ef633837b0cd45baf3494""}"
+"2025-11-06T15:26:26.439Z","received","https://polymarket.com/event/btc-updown-15m-1762442100","wss://www.walletlink.org/rpc","{""type"":""OK"",""id"":1,""sessionId"":""4e3feee440b4fcdb6a419f14d398884d""}
+"
+"2025-11-06T15:26:26.439Z","sent","https://polymarket.com/event/btc-updown-15m-1762442100","wss://www.walletlink.org/rpc","{""type"":""IsLinked"",""id"":2,""sessionId"":""4e3feee440b4fcdb6a419f14d398884d""}"
+"2025-11-06T15:26:26.440Z","sent","https://polymarket.com/event/btc-updown-15m-1762442100","wss://www.walletlink.org/rpc","{""type"":""GetSessionConfig"",""id"":3,""sessionId"":""4e3feee440b4fcdb6a419f14d398884d""}"
+"2025-11-06T15:26:26.970Z","received","https://polymarket.com/event/btc-updown-15m-1762442100","wss://www.walletlink.org/rpc","{""type"":""IsLinkedOK"",""id"":2,""sessionId"":""4e3feee440b4fcdb6a419f14d398884d"",""linked"":false,""onlineGuests"":0}
+"
+"2025-11-06T15:26:27.073Z","received","https://polymarket.com/event/btc-updown-15m-1762442100","wss://www.walletlink.org/rpc","{""type"":""GetSessionConfigOK"",""id"":3,""sessionId"":""4e3feee440b4fcdb6a419f14d398884d"",""metadata"":null}
+"
+"2025-11-06T15:26:36.439Z","sent","https://polymarket.com/event/btc-updown-15m-1762442100","wss://www.walletlink.org/rpc","h"
+"2025-11-06T15:26:36.540Z","received","https://polymarket.com/event/btc-updown-15m-1762442100","wss://www.walletlink.org/rpc","h"

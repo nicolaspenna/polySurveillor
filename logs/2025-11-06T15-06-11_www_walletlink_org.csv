@@ -1,0 +1,16 @@
+"timestamp","type","pageUrl","wsUrl","payload"
+"2025-11-06T15:06:15.855Z","sent","https://polymarket.com/event/btc-updown-15m-1762440300","wss://www.walletlink.org/rpc","{""type"":""HostSession"",""id"":1,""sessionId"":""8f2391b8d288edf1c121158b6a76f94a"",""sessionKey"":""6128fc81c2219dadb1be32e644d1313115889cb6a0f1fb41211fa1fa847a3229""}"
+"2025-11-06T15:06:16.186Z","received","https://polymarket.com/event/btc-updown-15m-1762440300","wss://www.walletlink.org/rpc","{""type"":""OK"",""id"":1,""sessionId"":""8f2391b8d288edf1c121158b6a76f94a""}
+"
+"2025-11-06T15:06:16.187Z","sent","https://polymarket.com/event/btc-updown-15m-1762440300","wss://www.walletlink.org/rpc","{""type"":""IsLinked"",""id"":2,""sessionId"":""8f2391b8d288edf1c121158b6a76f94a""}"
+"2025-11-06T15:06:16.187Z","sent","https://polymarket.com/event/btc-updown-15m-1762440300","wss://www.walletlink.org/rpc","{""type"":""GetSessionConfig"",""id"":3,""sessionId"":""8f2391b8d288edf1c121158b6a76f94a""}"
+"2025-11-06T15:06:16.796Z","received","https://polymarket.com/event/btc-updown-15m-1762440300","wss://www.walletlink.org/rpc","{""type"":""IsLinkedOK"",""id"":2,""sessionId"":""8f2391b8d288edf1c121158b6a76f94a"",""linked"":false,""onlineGuests"":0}
+"
+"2025-11-06T15:06:16.874Z","received","https://polymarket.com/event/btc-updown-15m-1762440300","wss://www.walletlink.org/rpc","{""type"":""GetSessionConfigOK"",""id"":3,""sessionId"":""8f2391b8d288edf1c121158b6a76f94a"",""metadata"":null}
+"
+"2025-11-06T15:06:26.189Z","sent","https://polymarket.com/event/btc-updown-15m-1762440300","wss://www.walletlink.org/rpc","h"
+"2025-11-06T15:06:26.290Z","received","https://polymarket.com/event/btc-updown-15m-1762440300","wss://www.walletlink.org/rpc","h"
+"2025-11-06T15:06:36.287Z","sent","https://polymarket.com/event/btc-updown-15m-1762440300","wss://www.walletlink.org/rpc","h"
+"2025-11-06T15:06:36.537Z","received","https://polymarket.com/event/btc-updown-15m-1762440300","wss://www.walletlink.org/rpc","h"
+"2025-11-06T15:06:46.190Z","sent","https://polymarket.com/event/btc-updown-15m-1762440300","wss://www.walletlink.org/rpc","h"
+"2025-11-06T15:06:46.285Z","received","https://polymarket.com/event/btc-updown-15m-1762440300","wss://www.walletlink.org/rpc","h"
