@@ -1,0 +1,4 @@
+"timestamp","type","pageUrl","wsUrl","payload"
+"2025-11-06T15:19:22.498Z","sent","https://polymarket.com/event/btc-updown-15m-1762441200","wss://ws-subscriptions-clob.polymarket.com/ws/market","{""assets_ids"":[""111381767303665200227869408584603746948780098751630870154751050000981332915527""],""type"":""market""}"
+"2025-11-06T15:19:22.513Z","received","https://polymarket.com/event/btc-updown-15m-1762441200","wss://ws-subscriptions-clob.polymarket.com/ws/market","[]
+"

@@ -1,0 +1,6 @@
+"timestamp","type","pageUrl","wsUrl","payload"
+"2025-11-06T15:06:15.405Z","sent","https://polymarket.com/event/btc-updown-15m-1762440300","wss://ws-subscriptions-clob.polymarket.com/ws/market","{""assets_ids"":[""108148496859630563504896148794084850997391428713798063759987985568652992427375""],""type"":""market""}"
+"2025-11-06T15:06:15.423Z","received","https://polymarket.com/event/btc-updown-15m-1762440300","wss://ws-subscriptions-clob.polymarket.com/ws/market","[]
+"
+"2025-11-06T15:06:43.874Z","sent","https://polymarket.com/event/btc-updown-15m-1762440300","wss://ws-subscriptions-clob.polymarket.com/ws/market","PING"
+"2025-11-06T15:06:43.894Z","received","https://polymarket.com/event/btc-updown-15m-1762440300","wss://ws-subscriptions-clob.polymarket.com/ws/market","PONG"
